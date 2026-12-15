@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **DSH 0.3.0 兼容性元数据**：`engines.dsh` 补到顶层（运行时只读顶层 `engines.dsh`，否则退回逐条检查 DSH peer；`dsh.engines.dsh` 保留同步）；`dsh.client.inject` 与 `tsdown.config.ts` 客户端 external 移除 0.3.0 已不存在的 `@deepseek-ai/dsh-client-runtime`（客户端产物 `lib/client.js` 不变）。
+
 ## [0.4.41] - 2026-11-03
 
 ### Changed

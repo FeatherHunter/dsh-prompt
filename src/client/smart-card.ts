@@ -9,7 +9,7 @@
  * 评分=专属词×2+通用词×1（≥2 出卡）/ #22 bottom-up：评分升序（最相关在底部）→用量升序 / 序号按排名（1=最相关在底部）/ 点击即填入 + 光标定位首字段冒号后（DEC11 修订）/
  * 默认开可配置关闭 / 与面板各管各的；键盘可达（↑↓/Enter/Esc）。
  */
-import { getReact, INK_TINT_ATTR, applyInsert } from './template-browser'
+import { getReact, INK_TINT_ATTR, applyInsert, panelBackground } from './template-browser'
 import { smartCandidates, firstFieldCaret, type ScoredTemplate } from './smart-score'
 import { visibleTemplates, getTemplate, loadCustoms, subscribeStore, bumpUsage, loadUsage, tieBreakOrder, templateLabels, LABEL_FALLBACK, inkColorOf, inkOutlineOf, stripCursorMarkers } from './template-library'
 import { displayLabelString } from './label-identity'
@@ -358,7 +358,7 @@ export function SmartCardHost(props: any): any {
   const cardStyle: any = {
     position: 'fixed', left: cardPos.x, top: cardPos.y,
     width: CARD_W, zIndex: 400 /* #21 普通层，低于选择类 */, pointerEvents: 'auto',
-    background: 'var(--dsw-specific-menu)', border: '1px solid var(--dsw-alias-border-inverted)',
+    ...panelBackground('var(--dsw-specific-menu, Canvas)'), border: '1px solid var(--dsw-alias-border-inverted)',
     borderRadius: 12, boxShadow: 'var(--dsw-shadow-lv3)',
     display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px',
     fontFamily: 'var(--dsw-font-family)', fontSize: scaledBaseFontSize(getRemotePrefs().enabled, getRemotePrefs().size), color: base,

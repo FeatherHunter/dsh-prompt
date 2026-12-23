@@ -50,6 +50,12 @@ export function getReact(): any {
   return null
 }
 
+/** #194：主题插件可能把两层宿主色都设为半透明。用随宿主 color-scheme 变化的
+ * Canvas 打底，主题色照常覆盖在上面，避免下方的会话文字透进浮层。 */
+export function panelBackground(color = 'var(--dsw-alias-bg-layer-1, var(--dsw-specific-menu, Canvas))') {
+  return { backgroundColor: 'Canvas', backgroundImage: `linear-gradient(${color}, ${color})` }
+}
+
 /**
  * 插件标志（灯泡）单一定义 —— 模板浏览头行（本文件两条分支）与配置页头行（settings-links.ts）共用。
  * 放在 template-browser.ts 而不是新开模块：本仓每个回归脚本都自己列一遍要转译的客户端模块，
@@ -1779,10 +1785,8 @@ export function TemplateBrowser(props: BrowserProps): any {
         // #149：只封上限、不封高度 —— 上限 = 底边锚点（入口按钮上方 8px）到屏顶安全边（8px）。
         // calc 相对视口：窗口怎么变，可用的最大高度自己跟着算；实际高度由内容决定（见 listStyle）。
         maxHeight: 'calc(100vh - ' + panelBottom + 'px - 8px)',
-        display: 'flex', flexDirection: 'column',        // #88 不透明兜底：宿主 --dsw-specific-menu 为玻璃半透明时面板跟着透，行文字被底层盖住。
-        // 可读性必须建在不透明层上，故优先别名层实色（宿主保证不透明），menu 只作回退；backgroundColor 同链确保 shorthand 被覆盖后仍 opaque。
-        background: 'var(--dsw-alias-bg-layer-1, var(--dsw-specific-menu))',
-        backgroundColor: 'var(--dsw-alias-bg-layer-1, var(--dsw-specific-menu))',
+        display: 'flex', flexDirection: 'column',
+        ...panelBackground(),
         border: '1px solid var(--dsw-alias-border-inverted)',
         borderRadius: 12, boxShadow: 'var(--dsw-shadow-lv3)', overflow: 'hidden',
         // 常规紧凑浮层同样跟字号档（#160 改锚：经收敛点只吃一遍，子项 em 全跟；宽度 560 与高度上限见 maxHeight）。
@@ -1941,8 +1945,7 @@ export function TemplateBrowser(props: BrowserProps): any {
       zIndex: PANEL_Z,
       display: 'flex', flexDirection: 'column',
       overflow: 'hidden',
-      background: 'var(--dsw-alias-bg-layer-1, var(--dsw-specific-menu))',
-      backgroundColor: 'var(--dsw-alias-bg-layer-1, var(--dsw-specific-menu))',
+      ...panelBackground(),
       border: remoteThin,
       borderRadius: '0.75em',
       fontFamily: 'var(--dsw-font-family)',

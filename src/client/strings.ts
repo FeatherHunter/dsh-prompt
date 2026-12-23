@@ -140,7 +140,9 @@ export const STR = {
   // #141：行内用量徽标的 title「已使用 N 次」（zh {n} 在中间，en 在尾部；调用方 .replace('{n}', …)）
   usageTitle: { zh: '已使用 {n} 次', en: 'Used {n} times' },
   // #141：设置页行折叠提示（title 里数据词之后那半截；' · ' 分隔符留在调用方）
-  rowExpandHint: { zh: '点击展开/收起简介', en: 'Click to expand or collapse the summary' },
+  rowExpandHint: { zh: '点击展开/收起全文', en: 'Click to show or hide the full prompt' },
+  showFullText: { zh: '全文', en: 'View' },
+  hideFullText: { zh: '收起', en: 'Hide' },
   close: { zh: '关闭', en: 'Close' },
   // #141 P2：全角加号（'＋ 新增' 与裸 '＋'）—— 纯符号，en 下落半角 '+'
   plusGlyph: { zh: '＋', en: '+' },

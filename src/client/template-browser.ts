@@ -1493,11 +1493,12 @@ export function TemplateBrowser(props: BrowserProps): any {
   const hoverId = hoverState[0]
   const pressedState = react.useState(null as string | null)
   const pressedId = pressedState[0]
-  // #74 设置页行折叠：展开态组件局部 useState（存 id 集合），不进 store；
-  // 行此前无 onClick，加点击只做同一行简介显隐（不涨用量、不触发插入、不关窗，#61 管理面语义）。
+  // #74、#200 全文展开只改变当前列表，不写存储、不触发插入。
   const expandedState = react.useState(new Set<string>())
   const expanded = expandedState[0]
+  const revealPreview = react.useRef(null as string | null)
   const toggleExpanded = (id: string) => {
+    if (compact) revealPreview.current = expanded.has(id) ? null : id
     expandedState[1]((prev: Set<string>) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
@@ -1845,7 +1846,12 @@ export function TemplateBrowser(props: BrowserProps): any {
   const ROW_PRESSED_BG = 'var(--dsw-alias-interactive-bg-active, var(--dsw-alias-bg-layer-3))'
   const pinStyle = (on: boolean): any => ({ flex: 'none', width: 20, height: 20, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', border: 0, background: 'transparent', borderRadius: 6 })
   const nmStyle: any = { flex: '0 1 auto', minWidth: 0, fontSize: '0.98em', color: base, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
-  const subStyle: any = { display: 'block', fontSize: '0.85em', color: dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
+  const fullTextStyle: any = {
+    flex: 'none', minWidth: 0, margin: compact ? '2px 8px 6px 32px' : '5px 0',
+    padding: '8px 10px', borderRadius: 8, background: 'var(--dsw-alias-bg-layer-2)',
+    color: base, fontSize: '0.92em', lineHeight: 1.6, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
+    cursor: 'text', userSelect: 'text', maxHeight: 'min(40vh, 24em)', overflowY: 'auto',
+  }
   // 勋章式标签：填充底色 + 精致胶囊
   const tagStyle: any = { flex: 'none', fontSize: '0.7em', fontWeight: 500, color: muted, background: 'var(--dsw-alias-bg-layer-3)', border: '1px solid var(--dsw-alias-border-l2)', padding: '0 7px', borderRadius: 999, lineHeight: '15px', letterSpacing: '0.02em', whiteSpace: 'nowrap' }
   const actStyle: any = { display: 'flex', gap: 4, flex: 'none' }
@@ -2341,6 +2347,22 @@ export function TemplateBrowser(props: BrowserProps): any {
     // 简介 = body 第一个非空行（一句话），标题之后跟随 —— 单行显示
     // #178：正文以空行开头时顺延到下一个非空行，不出空简介。
     const intro = firstLineIntro(x.body)
+    const isExpanded = expanded.has(x.id)
+    const fullText = isExpanded ? h('div', {
+      key: 'body', style: fullTextStyle, tabIndex: 0, 'data-dsh-prompt-full-text': x.id,
+      onClick: (e: any) => e.stopPropagation(),
+      ref: (el: HTMLElement | null) => {
+        // 紧凑列表默认滚到底部，末行展开时要把新增的正文滚进视口。
+        if (!el || revealPreview.current !== x.id) return
+        revealPreview.current = null
+        el.scrollIntoView?.({ block: 'nearest' })
+      },
+    }, stripCursorMarkers(x.body).text) : null
+    const expandProps = {
+      type: 'button', 'aria-expanded': isExpanded, 'aria-label': x.name + ' · ' + t('rowExpandHint'),
+      'data-dsh-prompt-expand': x.id, title: t('rowExpandHint'),
+      onClick: (e: any) => { e.stopPropagation(); toggleExpanded(x.id) },
+    }
     // #71 行内用量徽标：读 store 现有缓存（排序语义不动，只读展示）
     const usageN = (loadUsage()[x.id] || 0)
     // #141：用量 title 走词表（{n} 占位；与 remoteEffectiveNow 同法）
@@ -2363,7 +2385,7 @@ export function TemplateBrowser(props: BrowserProps): any {
         onFocus: () => hoverState[1](x.id),
         onBlur: () => hoverState[1](null),
       }
-      return h('div', { key: x.id, style: { ...itemStyle, background: itemBg, outline: itemOutline, minWidth: 0 }, 'data-dsh-prompt-id': x.id, 'data-dsh-prompt-row-role': 'insert', 'data-dsh-prompt-row-name': displayLabelString(x, lang), 'data-dsh-prompt-row-labels': templateLabels(x).join(','), 'data-dsh-prompt-row-preview': intro, 'data-dsh-prompt-chrome': 'insertHint', 'data-dsh-prompt-chrome-kind': 'title', ...rowInteract, onClick: () => handlePick(x), title: displayLabelString(x, lang) + ' · ' + t('insertHint') }, [
+      const row = h('div', { key: x.id, style: { ...itemStyle, background: itemBg, outline: itemOutline, minWidth: 0 }, 'data-dsh-prompt-id': x.id, 'data-dsh-prompt-row-role': 'insert', 'data-dsh-prompt-row-name': displayLabelString(x, lang), 'data-dsh-prompt-row-labels': templateLabels(x).join(','), 'data-dsh-prompt-row-preview': intro, 'data-dsh-prompt-chrome': 'insertHint', 'data-dsh-prompt-chrome-kind': 'title', ...rowInteract, onClick: () => handlePick(x), title: displayLabelString(x, lang) + ' · ' + t('insertHint') }, [
         h('button', { style: pinStyle(pinned), title: t('pin'), 'data-dsh-prompt-pin': '1', onClick: (e: any) => handlePin(e, x) }, [
           h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: pinned ? 'var(--dsw-specific-accent,#f0a45c)' : 'none', stroke: pinned ? 'var(--dsw-specific-accent,#f0a45c)' : dim, strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', style: { display: 'block' } }, [
             h('path', { d: 'M12 17v5' }),
@@ -2384,13 +2406,16 @@ export function TemplateBrowser(props: BrowserProps): any {
           h('span', { style: { flex: '0 1 auto', minWidth: 0, fontSize: '0.8em', color: muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, ...(templateLabels(x).indexOf(LABEL_FALLBACK) >= 0 ? { 'data-dsh-prompt-chrome': 'labelFallback' } : {}) }, displayLabelString(x, lang)),
           h('span', { style: { flex: '1 1 auto', minWidth: 0, fontSize: '0.85em', color: dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, intro),
         ]),
-        h('span', { style: actStyle }, acts),
+        h('span', { style: actStyle }, [
+          h('button', { ...expandProps, style: { ...actBtn(), color: muted } }, t(isExpanded ? 'hideFullText' : 'showFullText')),
+          acts,
+        ]),
         // #71 用量徽标：行最右（操作按钮之后、最末尾），样式不变
         h('span', { style: usageStyle, 'data-dsh-prompt-chrome': 'usageTitle', 'data-dsh-prompt-chrome-kind': 'title', title: usageTitle }, String(usageN)),
       ])
+      return h(react.Fragment, { key: x.id }, row, fullText)
     }
-    // 设置页（纯管理面，#61）：行点击不做任何插入动作 —— #74 折叠除外：
-    // 点击行只切换同一行简介显隐，不涨用量、不触发插入、不关窗；
+    // 设置页（纯管理面，#61）：点击行只切换全文显隐，不涨用量、不触发插入、不关窗。
     // 管理仍只走行内图钉/编辑/删除/复制按钮（其 onClick 已 stopPropagation，故不触发折叠）。
     // #74 行默认折叠：简介节点不渲染，单行只显示图钉 + 用量徽标 + 名称 + 标签 + 操作。
     // #141：折叠提示走词表；' · ' 分隔符留在调用方（数据词在前、铬在后，title 是二者拼接的属性位）
@@ -2408,11 +2433,11 @@ export function TemplateBrowser(props: BrowserProps): any {
         // #158：nmStyle 自身与这一行都是裁切盒 ⇒ 上色时两处各给 2px 纵向余量（负 margin 抵消，行高预算不动）。
         // #176：横向同理，两处裁切盒都要补 2px 横向余量（内边距 + 同量负 margin ⇒ 文字不位移、外框不变）。
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, overflow: 'hidden', ...(ink ? { paddingBlock: 2, marginBlock: -2, paddingInline: 2, marginInline: -2 } : {}) } }, [
-          h('span', { style: { flex: 'none', fontSize: '0.75em', color: dim, width: '1.2em', textAlign: 'center', lineHeight: 1 }, 'aria-hidden': 'true' }, expanded.has(x.id) ? '▾' : '▸'),
+          h('button', { ...expandProps, style: { ...pinStyle(false), color: muted, fontSize: '0.85em' } }, isExpanded ? '▾' : '▸'),
           h('span', { style: ink ? { ...nmStyle, color: ink, paddingBlock: 2, marginBlock: -2, paddingInline: 2, marginInline: -2 } : nmStyle, ...(tint ? { [INK_TINT_ATTR]: '' } : {}) }, x.name),
           h('span', { style: tagStyle, ...(templateLabels(x).indexOf(LABEL_FALLBACK) >= 0 ? { 'data-dsh-prompt-chrome': 'labelFallback' } : {}) }, displayLabelString(x, lang)),
         ]),
-        expanded.has(x.id) ? h('span', { style: subStyle }, oneLinePreview(x.body).slice(0, 44) + '…') : null,
+        fullText,
       ]),
       h('div', { style: { flex: 'none', display: 'flex', alignItems: 'center', gap: 4, paddingTop: 2 } }, [acts]),
       // #71 用量徽标（设置页）：行最右（操作按钮之后、最末尾）；paddingTop 与图钉一致，与标题首行对齐，样式不变

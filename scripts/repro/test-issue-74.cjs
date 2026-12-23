@@ -69,8 +69,8 @@ const findBadgeKid = (row) => {
   const idx = badge ? kids.lastIndexOf(badge) : -1;
   return { kids, badge, idx };
 };
-// 设置页简介串（与 panel 设置页分支同式：#178 起空白压成单空格，再取前 44 字 + …）
-const introOf = (t) => (store.oneLinePreview(t.body).slice(0, 44) + '…');
+// #200 设置页展开完整正文，保留换行，隐藏光标标记。
+const introOf = (t) => store.stripCursorMarkers(t.body).text;
 
 async function main() {
   console.log('=== Test #74 A: 默认折叠（无简介节点；单行五件套） ===');
@@ -98,7 +98,7 @@ async function main() {
     assert(rowHasText(r, '▸'), '默认指示：' + t.id + ' 有 ▸');
     assert(!rowHasText(r, '▾'), '默认指示：' + t.id + ' 无 ▾');
     assert(String(r.props['aria-expanded']) === 'false', '默认指示：' + t.id + ' aria-expanded=false');
-    assert(typeof r.props.title === 'string' && r.props.title.indexOf('点击展开/收起简介') >= 0, '默认指示：' + t.id + ' title 含点击展开/收起简介');
+    assert(typeof r.props.title === 'string' && r.props.title.includes('点击展开/收起全文'), '默认指示：' + t.id + ' title 含点击展开/收起全文');
   }
   // 单行仍有名称 + 标签 + 徽标 + 操作（图钉包 + 操作区均含 button）
   assert(rowHasText(rowById(full, 'fp'), fp.name), '折叠单行仍有名称');
@@ -119,7 +119,7 @@ async function main() {
   assert(rowHasText(rowById(full, 'fp'), '▾'), '展开指示：fp 变 ▾');
   assert(!rowHasText(rowById(full, 'fp'), '▸'), '展开指示：fp 无 ▸');
   assert(String(rowById(full, 'fp').props['aria-expanded']) === 'true', '展开指示：fp aria-expanded=true');
-  assert(String(rowById(full, 'fp').props.title).indexOf('点击展开/收起简介') >= 0, '展开指示：fp title 仍含点击展开/收起简介');
+  assert(String(rowById(full, 'fp').props.title).includes('点击展开/收起全文'), '展开指示：fp title 仍含点击展开/收起全文');
   assert(rowHasText(rowById(full, 'deep'), '▸'), '展开指示：deep 仍 ▸');
   assert(String(rowById(full, 'deep').props['aria-expanded']) === 'false', '展开指示：deep 仍 aria-expanded=false');
   TR.act(() => { rowById(full, 'fp').props.onClick(); });
@@ -154,7 +154,7 @@ async function main() {
     if (prep) { TR.act(() => { rowById(full, prep).props.onClick(); }); TR.act(() => {}); }
   }
 
-  console.log('=== Test #74 D: compact 行无折叠行为（一行不改） ===');
+  console.log('=== Test #74 D + #200: compact 按钮展开全文，点击行仍插入 ===');
   let compact;
   TR.act(() => { compact = TR.create(React.createElement(panel.TemplateBrowser, { compact: true })); });
   const fpC = rowById(compact, 'fp');
@@ -163,7 +163,16 @@ async function main() {
   assert(rowHasText(fpC, cIntro), 'compact 默认有简介（折叠仅设置页）');
   assert(!rowHasText(fpC, '▸') && !rowHasText(fpC, '▾'), 'compact 无折叠箭头（一行不改）');
   assert(fpC.props['aria-expanded'] === undefined, 'compact 无 aria-expanded（一行不改）');
-  assert(String(fpC.props.title || '').indexOf('点击展开/收起简介') < 0, 'compact title 无折叠提示（一行不改）');
+  assert(!String(fpC.props.title || '').includes('点击展开/收起全文'), 'compact 行本身仍为插入');
+  const toggle = () => compact.root.findByProps({ 'data-dsh-prompt-expand': 'fp' });
+  let stopped = false;
+  TR.act(() => toggle().props.onClick({ stopPropagation() { stopped = true; } }));
+  assert(stopped && toggle().props['aria-expanded'], '全文按钮阻止点击冒泡到插入行');
+  const preview = compact.root.findByProps({ 'data-dsh-prompt-full-text': 'fp' });
+  assert(preview.children[0] === introOf(fp) && preview.props.style.whiteSpace === 'pre-wrap', 'compact 全文保留换行，不截断');
+  assert(JSON.stringify(store.loadUsage()) === usageBase, '展开不涨用量');
+  TR.act(() => toggle().props.onClick({ stopPropagation() {} }));
+  assert(!toggle().props['aria-expanded'] && compact.root.findAllByProps({ 'data-dsh-prompt-full-text': 'fp' }).length === 0, '可再次收起全文');
   TR.act(() => { rowById(compact, 'fp').props.onClick(); });
   TR.act(() => {});
   assert(rowHasText(rowById(compact, 'fp'), cIntro), 'compact 点击后简介仍在（无折叠行为）');

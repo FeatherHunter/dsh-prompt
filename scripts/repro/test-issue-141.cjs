@@ -398,7 +398,7 @@ async function renderFaces() {
 
   // G3：en 文案确实切换（反面：不能只靠「没 CJK」）
   const enText = faces.map((f) => f.name + ':' + f.json).join('\n');
-  for (const marker of ['Used 3 times', '5 · 300%', 'chars', 'Click to expand or collapse the summary', 'Click to insert', 'Previous', 'Next']) {
+  for (const marker of ['Used 3 times', '5 · 300%', 'chars', 'Click to show or hide the full prompt', 'Click to insert', 'Previous', 'Next']) {
     if (enText.indexOf(marker) < 0) fail('en 渲染缺铬文案：' + marker);
   }
   if (!/·Common|·Score/.test(enText)) fail('en 智能卡缺后缀文案（·Common/·Score）');
@@ -425,11 +425,14 @@ async function renderFaces() {
   installDom('zh-CN');
   const zhFaces = await renderFaces();
   const zhText = zhFaces.map((f) => f.name + ':' + f.json).join('\n');
-  for (const marker of ['全部', '预制', '自定义', '已使用 3 次', '上一页', '下一页', '5档·300%', '点击展开/收起简介', '点击即插入']) {
+  for (const marker of ['全部', '预制', '自定义', '已使用 3 次', '上一页', '下一页', '5档·300%', '点击展开/收起全文', '点击即插入']) {
     if (zhText.indexOf(marker) < 0) fail('zh 渲染缺铬文案：' + marker);
   }
   if (!/·常用/.test(zhText) && !/·分\d/.test(zhText)) fail('zh 智能卡缺后缀文案（·常用/·分N）');
-  if (zhText.indexOf('预置') >= 0) fail('zh 渲染仍有旧术语「预置」（应统一为「预制」）');
+  // 设置页底部的其他插件介绍里有「整套预置好」，不属于模板术语。
+  if (zhFaces.some((f) => f.name.startsWith('panel-') && f.json.includes('预置')) || zhText.includes('预置模板')) {
+    fail('zh 渲染仍有旧术语「预置」（应统一为「预制」）');
+  }
   const zhScopes = zhFaces.find((f) => f.name === 'panel-settings').inst.root.findAll((n) => n.type === 'button' && n.props && n.props['data-dsh-prompt-scope']);
   eq(zhScopes.map((n) => (n.children || []).filter((c) => typeof c === 'string').join('')).join('/'), '全部/预制/自定义', 'zh 下三钮文本：全部/预制/自定义');
   const zhUsage = zhFaces.find((f) => f.name === 'panel-settings').inst.root.findAll((n) => n.props && n.props['data-dsh-prompt-chrome'] === 'usageTitle')[0];

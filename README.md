@@ -64,6 +64,8 @@ dsh plugin --profile desktop add dsh-prompt@0.4.41 --registry https://registry.n
 
 **👇 按钮一点，面板长这样。**
 
+点模板右侧的「全文」可以展开阅读，点「收起」折叠。预览不会修改草稿。要插入模板，直接点模板名称。在设置页里，点模板行也能展开全文。
+
 <img src="assets/readme/02-panel-button.png" width="640" alt="Prompt 按钮悬浮面板：范围与标签筛选、模板列表、底栏一键屏蔽预制模板" style="border:1px solid #30363d;border-radius:6px">
 
 点底栏「屏蔽预制模板」后，列表、标签云和智能推荐都会隐藏预制模板，包括最近使用和手动展开的推荐。点「展示预制模板」即可恢复。输入 `/prompt` 或 `/p` 仍可查看全部模板。

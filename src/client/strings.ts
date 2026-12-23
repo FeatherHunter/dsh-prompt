@@ -52,7 +52,7 @@ export const STR = {
   hidePreset: { zh: '屏蔽预制模板', en: 'Hide presets' },
   // #165 需求 4：设置页开关行（与屏蔽钮同词"屏蔽预制模板"，开关语义：开=屏蔽）。
   hidePresetToggle: { zh: '屏蔽预制模板', en: 'Hide preset templates' },
-  hidePresetHint: { zh: '在列表、标签云和智能推荐中隐藏预制模板，仍可用 /prompt 或 /p 查看', en: 'Hide presets from lists, labels and smart suggestions. Use /prompt or /p to see all templates.' },
+  hidePresetHint: { zh: '在列表、标签云和智能卡中隐藏预制模板，仍可用 /prompt 或 /p 查看', en: 'Hide presets from lists, labels and smart suggestions. Use /prompt or /p to see all templates.' },
   // #179 触发方式（悬浮触发 / 仅点击触发）：底栏按钮与设置行共用**状态式**文案（说当前是哪种模式），
   // 铁律：缺省=悬浮触发；悬浮中按钮写「当前：悬浮触发」，点击中写「当前：点击触发」。
   // 用户反馈「点击触发」四字单看分不清是状态还是动作（m00001）→ 按钮正文一律带「当前：」前缀表状态，

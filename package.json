@@ -178,7 +178,7 @@
   },
   "dependencies": {
     "dsh-log": "^0.3.4",
-    "zod": "^4.5.4"
+    "zod": "^4.6.6"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-storage-domain": ">=0.2.0-rc.2"

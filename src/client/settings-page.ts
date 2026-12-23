@@ -28,7 +28,10 @@ import { remoteSizeScale, resolveEffectiveOrientation, deriveRemoteOrientation, 
 import { setSystemOrientation, getSystemOrientation, isSystemOrientation } from './system-orientation'
 import { tr, STR } from './strings'
 import { resolveLocale, subscribeLocale } from './locale'
-import { loadHidePreset, saveHidePreset, loadHoverTrigger, subscribeStore } from './template-library'
+import {
+  loadHidePreset, saveHidePreset, loadHoverTrigger, subscribeStore,
+  ensureLoaded, exportCustomTemplates, importCustomTemplates,
+} from './template-library'
 
 /** 取日志能力（装在槽里的那个实例）；能力缺席时返回 null，界面据此走「不可用」分支，不静默。 */
 function logCap(): any {
@@ -169,12 +172,12 @@ function Check(props: any): any {
   })
 }
 
-/** 下载文本为文件。返回是否成功（失败时调用方改走复制路径）。 */
-function downloadText(text: string, fileName: string): boolean {
+/** 通过浏览器下载文本，返回是否已发起下载。 */
+function downloadText(text: string, fileName: string, type = 'text/plain;charset=utf-8'): boolean {
   try {
     if (typeof document === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') return false
     if (typeof URL.createObjectURL !== 'function') return false
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
+    const blob = new Blob([text], { type })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -211,6 +214,52 @@ async function copyText(text: string): Promise<boolean> {
   } catch (e) {
     return false
   }
+}
+
+function TemplateTransfer({ lang }: { lang: ReturnType<typeof resolveLocale> }): any {
+  const react = getReact()
+  if (!react) return null
+  const h = react.createElement
+  const t = (key: keyof typeof STR) => tr(lang, STR[key])
+  const picker = react.useRef(null as HTMLInputElement | null)
+  const [busy, setBusy] = react.useState(false)
+  const [note, setNote] = react.useState('')
+
+  const onExport = async () => {
+    setBusy(true)
+    try {
+      await ensureLoaded()
+      const text = exportCustomTemplates()
+      if (!text) { setNote(t('backupEmpty')); return }
+      const name = 'dsh-prompt-' + new Date().toISOString().slice(0, 10) + '.json'
+      setNote(downloadText(text, name, 'application/json;charset=utf-8') ? t('backupDownloaded') : t('backupDownloadFailed'))
+    } catch { setNote(t('backupDownloadFailed')) }
+    finally { setBusy(false) }
+  }
+
+  const onImport = async (e: any) => {
+    const file: File | undefined = e.target.files?.[0]
+    e.target.value = '' // 失败后仍能再次选中同一文件
+    if (!file) return
+    setBusy(true)
+    setNote(t('backupImporting'))
+    try {
+      const { added, skipped, interrupted } = await importCustomTemplates(await file.text())
+      const counts = t('backupResult').replace('{added}', String(added)).replace('{skipped}', String(skipped))
+      setNote(counts + (interrupted ? t('backupInterrupted') : ''))
+    } catch { setNote(t('backupInvalid')) }
+    finally { setBusy(false) }
+  }
+
+  return h(SettingRow, {
+    label: t('backupLabel'),
+    description: h('div', null, t('backupHint'),
+      h('div', { role: 'status', style: { color: TOK.labelSecondary } }, note)),
+    control: h('span', { style: { display: 'inline-flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6 } },
+      h(Btn, { disabled: busy, onClick: onExport }, t('backupExport')),
+      h(Btn, { disabled: busy, onClick: () => picker.current?.click() }, t('backupImport')),
+      h('input', { type: 'file', hidden: true, accept: '.json,application/json', ref: picker, onChange: onImport })),
+  })
 }
 
 export function SettingsPage(props: any): any {
@@ -733,6 +782,7 @@ export function SettingsPage(props: any): any {
         description: t('triggerHint'),
         control: h(TriggerModeButton, { hover: hoverTriggerOn, lang }),
       }),
+      h(TemplateTransfer, { key: 'template-transfer', lang }),
       hairline('sep-hide-browser'),
       h(TemplateBrowser, { key: 'browser', compact: false, collapsible: true }),
     ]),

@@ -110,6 +110,10 @@ Keep typing after `/prompt` to narrow it down (e.g. `/promptretro`; no space —
 
 </div>
 
+To move your prompts to another device or account, open Settings → Prompt Templates → Custom template backup. Choose "Export templates", then use "Import templates" in the new environment to select the saved JSON file. It contains names, full prompts, labels, text colors and outline settings. Presets, usage counts, pins and device preferences stay local. Keep the file private because it contains plain text.
+
+Import skips duplicates and keeps different prompts with the same name. Invalid files are rejected before anything is saved. If saving is interrupted, import the same file again to resume.
+
 <div align="center">
 
 **👇 Add a custom prompt template: name, labels, text color and body — all DIY.**

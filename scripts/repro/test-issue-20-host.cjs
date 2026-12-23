@@ -163,6 +163,65 @@ function eq(a, b, msg) {
   eq(out.json.value.pinned, [], 'pinned 同步清理');
   ok('customs/delete 同步清 pinned');
 
+  // #201：客户端备份往返经过真实的宿主路由、schema 和存储队列。
+  const { buildFlat } = require('../lib/transpile-client.cjs');
+  buildFlat(DIR, [path.join(__dirname, '../../src/client/template-library.ts')], { suffix: '201' });
+  const client = require(path.join(DIR, 'template-library201.cjs'));
+  const original = {
+    id: 'old', name: '小结', nameEn: '', body: '\n\n第 1 行{{cursor}}\n第 2 行\n',
+    labels: ['学习', '复盘'], color: '#808080', outline: false, createdAt: 1, builtin: false,
+  };
+  const put = '/_dsh/dsh-prompt/customs/put';
+  const snapshot = '/_dsh/dsh-prompt/store';
+  await call('POST', put, { template: original });
+  let writes = 0, failAt = 0, loseReplyAt = 0;
+  globalThis.fetch = async (url, init = {}) => {
+    if (url !== snapshot && url !== put) fail('备份不应访问其他路由');
+    if (url === put && ++writes === failAt) return { ok: false, status: 503 };
+    const result = await call(init.method || 'GET', url, init.body && JSON.parse(init.body));
+    if (url === put && writes === loseReplyAt) throw new Error('connection closed after write');
+    return { ok: result.status === 200, json: async () => result.json };
+  };
+  await client.ensureLoaded();
+  const text = client.exportCustomTemplates();
+  const backup = JSON.parse(text);
+  const { id, builtin, ...fields } = original;
+  eq(backup.templates.length, 1, '只导出自定义模板');
+  const item = backup.templates[0];
+  if ('id' in item || 'builtin' in item || 'usage' in backup || 'pinned' in backup) fail('备份不应含本机身份或偏好');
+  for (const key of Object.keys(fields)) eq(item[key], fields[key], '往返字段 ' + key);
+  const pack = (...templates) => JSON.stringify({ ...backup, templates });
+  const second = { ...item, id, body: '同名不同内容' };
+  const third = { ...item, body: '第三条', color: '#FFFFFF' };
+  for (const invalid of ['{', '{}', JSON.stringify({ ...backup, version: 2 }),
+    ...[{ builtin: true }, { name: ' ' }, { labels: ['一','二','三','四'] }, { labels: [42] },
+        { body: 'x'.repeat(10001) }, { color: 'invalid' }, { outline: 1 }].map((bad) => pack(second, { ...item, ...bad }))]) {
+    let rejected = false;
+    try { await client.importCustomTemplates(invalid); } catch { rejected = true; }
+    if (!rejected || writes) fail('无效文件必须在任何写入前整份拒绝');
+  }
+  const file = pack(item, second, second, third);
+  failAt = 2;
+  eq(await client.importCustomTemplates(file), { added: 1, skipped: 2, interrupted: true }, '中途失败只计入已确认记录');
+  eq(client.loadCustoms().length, 2, '缓存不显示失败的写入');
+  eq(await client.importCustomTemplates(file), { added: 1, skipped: 3, interrupted: false }, '同文件重试只补漏项');
+  eq(await client.importCustomTemplates(file), { added: 0, skipped: 4, interrupted: false }, '重复导入无写入');
+  eq(writes, 3, '两次成功，一次失败');
+  const restored = (await call('GET', snapshot)).json.value.customs;
+  eq(restored.length, 3, '同名不同内容均保留');
+  eq(restored.find((t) => t.id === id).body, original.body, '文件中的 ID 不能覆盖原模板');
+  for (const saved of restored) {
+    eq(saved.labels, original.labels, '保留分类标签');
+    eq([saved.color, saved.outline], [saved.body === third.body ? third.color : original.color, false], '保留颜色和描边');
+  }
+  eq(client.inkColorOf(restored.find((t) => t.body === third.body)), undefined, '带外色不用于渲染');
+  loseReplyAt = writes + 1;
+  const retryFile = pack({ ...item, body: '写入后断线' });
+  eq(await client.importCustomTemplates(retryFile), { added: 0, skipped: 0, interrupted: true }, '丢失回执不报成功');
+  eq(await client.importCustomTemplates(retryFile), { added: 0, skipped: 1, interrupted: false }, '重试读取最新快照避免重复');
+  eq(client.loadCustoms().filter((t) => t.body === '写入后断线').length, 1, '已保存未收到回执的模板应立即可见');
+  ok('#201 导出、校验、无覆盖合并、中断重试与持久化');
+
   // 未知路由 404
   out = await call('GET', '/_dsh/dsh-prompt/nope');
   eq(out.status, 404, '未知路由应 404');

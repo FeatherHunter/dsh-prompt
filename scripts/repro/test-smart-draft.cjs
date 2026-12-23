@@ -79,6 +79,9 @@ const React = require('react');
 const TR = require('react-test-renderer');
 const smartstore = require(path.join(OUT, 'smart-draft.cjs'));
 const smart = require(path.join(OUT, 'smart-card.cjs'));
+const store = require(path.join(OUT, 'template-library.cjs'));
+const { smartCandidates } = require(path.join(OUT, 'smart-score.cjs'));
+globalThis.fetch = async () => ({ ok: true });
 
 function texts(node, acc) {
   if (node == null) return acc || [];
@@ -101,6 +104,30 @@ function renderCard() {
 const CARD_TITLE = '智能推荐';      // 卡片标题（出卡才有）
 const ROW = '过程复盘';              // 草稿「复盘」命中的预置模板（强词 +2，达门槛）
 const DRAFT = '复盘';
+
+console.log('=== #197：默认屏蔽、即时切换、手动展开与最近使用 ===');
+stubBrowser({ textarea: null });
+smartstore.setSmartInput({ draft: DRAFT });
+let tree;
+TR.act(() => { tree = TR.create(React.createElement(smart.SmartCardHost)) });
+const shown = (text) => texts(tree.toJSON()).includes(text);
+if (shown(CARD_TITLE) || smartCandidates(DRAFT).length) fail('默认屏蔽时仍推荐预制');
+TR.act(() => store.saveHidePreset(false));
+if (!shown(ROW)) fail('解除屏蔽后原草稿应立即出卡');
+TR.act(() => { store.bumpUsage('fp'); store.saveHidePreset(true) });
+if (shown(CARD_TITLE) || smartCandidates(DRAFT).length) fail('屏蔽时评分和最近使用都应移除预制');
+TR.act(() => smartstore.setSmartInput({ draft: '' }));
+const openDot = () => TR.act(() => tree.root.findByType('div').props.onClick());
+openDot();
+if (shown(CARD_TITLE)) fail('无自定义时手动展开不应显示预制');
+TR.act(() => { store.addCustom('我的复盘', ['复盘'], '内容') });
+if (!shown(CARD_TITLE)) openDot();
+if (!shown('我的复盘') || shown(store.getTemplate('fp').name)) fail('兜底应从可见模板中取前三条');
+TR.act(() => smartstore.setSmartInput({ draft: DRAFT }));
+if (!shown('我的复盘') || shown(ROW)) fail('屏蔽不影响自定义评分');
+TR.act(() => tree.unmount());
+store.saveCustoms([]);
+store.saveHidePreset(false);
 
 console.log('=== A: DOM 焦点 textarea 有内容 → 出卡 ===');
 stubBrowser({ textarea: DRAFT });

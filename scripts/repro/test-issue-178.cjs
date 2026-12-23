@@ -462,7 +462,7 @@ function groupEWiring() {
   ok(pt.indexOf('oneLinePreview(t.body)') >= 0, 'E2.12 prompt-trigger 源码：候选 description 用 oneLinePreview')
   const tb = readSrc('template-browser.ts')
   ok(tb.indexOf('firstLineIntro(x.body)') >= 0, 'E2.13 紧凑列表简介用 firstLineIntro')
-  ok(tb.indexOf('oneLinePreview(x.body)') >= 0, 'E2.14 设置页展开预览用 oneLinePreview')
+  ok(tb.includes('stripCursorMarkers(x.body).text'), 'E2.14 展开全文仅剥标记')
   ok(tb.indexOf('oneLinePreview(tpl.body)') >= 0, 'E2.15 远程卡简介用 oneLinePreview')
   ok(tb.indexOf('trimBodyEdges(body)') >= 0, 'E2.16 保存路径调用 trimBodyEdges')
   ok(tb.indexOf("t('bodyHint')") >= 0, 'E2.17 模板弹窗渲染 bodyHint 提示行')
@@ -985,17 +985,17 @@ async function groupERender() {
     ok(!!row, 'E3.8 渲染出设置页 x-lines 行')
     if (row) {
       TR.act(() => { row.props.onClick({ stopPropagation() {}, preventDefault() {} }) })
-      const preview = store.oneLinePreview(store.getTemplate('x-lines').body).slice(0, 44) + '…'
-      eq(preview, '真首行 第二行…', 'E3.9 设置页展开预览期望值')
-      ok(hasChildString(settings, preview), 'E3.10 设置页展开后预览节点 = oneLinePreview(...)')
+      const preview = store.getTemplate('x-lines').body
+      eq(preview, '\n\n 真首行 \n第二行', 'E3.9 设置页展开全文期望值')
+      ok(hasChildString(settings, preview), 'E3.10 展开保留首尾空白和换行')
       ok(textOf(settings.root).indexOf('{{cursor}}') < 0, 'E3.11 设置页展开无标记')
     }
     const rowM = rowById(settings, 'x-marker')
     if (rowM) {
       TR.act(() => { rowM.props.onClick({ stopPropagation() {}, preventDefault() {} }) })
-      const previewM = store.oneLinePreview(store.getTemplate('x-marker').body).slice(0, 44) + '…'
-      eq(previewM, '前后…', 'E3.12 标记正文单行预览期望值')
-      ok(hasChildString(settings, previewM), 'E3.13 设置页展开标记正文预览 = 前后…')
+      const previewM = store.stripCursorMarkers(store.getTemplate('x-marker').body).text
+      eq(previewM, '前后', 'E3.12 标记正文全文期望值')
+      ok(hasChildString(settings, previewM), 'E3.13 设置页展开标记正文预览 = 前后')
     }
   } finally {
     unmountBrowser(settings)

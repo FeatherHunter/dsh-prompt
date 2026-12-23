@@ -244,7 +244,8 @@ globalThis.fetch = async (url) => ({
   // store 快照带 remote：否则在途的 ensureRemoteLoaded 会把远程偏好重置回默认（旧快照分支），
   // button 的 Dock 面会在断言前消失。
   json: async () => (/\/store$/.test(String(url))
-    ? { ok: true, value: { remote: { enabled: true, size: 5, orientation: 'auto', density: 'a' } } }
+    // #197：切换语言用「复盘」命中预制卡片，需要在快照中显式展示预制。
+    ? { ok: true, value: { hidePreset: false, remote: { enabled: true, size: 5, orientation: 'auto', density: 'a' } } }
     : { ok: true }),
 });
 

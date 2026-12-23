@@ -63,9 +63,11 @@ Move the mouse onto the "Prompt" button left of the input box and the list opens
 
 **👇 One click on the button and the panel looks like this.**
 
+Choose "View" next to a template to read the full prompt without changing your draft. Choose "Hide" to collapse it. Click the template name to insert it. In Settings, click a template row to read the full prompt.
+
 <img src="../assets/readme/02-panel-button.png" width="640" alt="Prompt button hover panel with scope and label filters, template list, and a one-click hide-presets button" style="border:1px solid #30363d;border-radius:6px">
 
-Hit "Hide presets" in the bottom bar to hide the official preset prompts; hit "Show presets" to unhide them.
+Choose "Hide presets" in the bottom bar to hide presets from the list, label cloud and smart suggestions, including recent items and the manually opened card. Choose "Show presets" to bring them back. You can always use `/prompt` or `/p` to see all templates.
 
 Do not want it to open merely because the pointer passed over the button? Hit "Click to open" in the bottom bar (or "Trigger mode" in the settings panel): from then on the list opens and closes only on click and an accidental pointer pass no longer flickers; hit "Hover to open" to switch back.
 
@@ -107,6 +109,10 @@ Keep typing after `/prompt` to narrow it down (e.g. `/promptretro`; no space —
 ## Customize & manage<br>CUSTOM
 
 </div>
+
+To move your prompts to another device or account, open Settings → Prompt Templates → Custom template backup. Choose "Export templates", then use "Import templates" in the new environment to select the saved JSON file. It contains names, full prompts, labels, text colors and outline settings. Presets, usage counts, pins and device preferences stay local. Keep the file private because it contains plain text.
+
+Import skips duplicates and keeps different prompts with the same name. Invalid files are rejected before anything is saved. If saving is interrupted, import the same file again to resume.
 
 <div align="center">
 

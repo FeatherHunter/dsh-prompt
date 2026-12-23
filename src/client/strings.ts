@@ -52,7 +52,19 @@ export const STR = {
   hidePreset: { zh: '屏蔽预制模板', en: 'Hide presets' },
   // #165 需求 4：设置页开关行（与屏蔽钮同词"屏蔽预制模板"，开关语义：开=屏蔽）。
   hidePresetToggle: { zh: '屏蔽预制模板', en: 'Hide preset templates' },
-  hidePresetHint: { zh: '打开后列表与标签云不再展示预制模板', en: 'When on, preset templates are hidden from the list and label cloud' },
+  hidePresetHint: { zh: '在列表、标签云和智能卡中隐藏预制模板，仍可用 /prompt 或 /p 查看', en: 'Hide presets from lists, labels and smart suggestions. Use /prompt or /p to see all templates.' },
+  // #201 自定义模板备份
+  backupLabel: { zh: '自定义模板备份', en: 'Custom template backup' },
+  backupHint: { zh: 'JSON 文件含完整正文和标签，请妥善保管。导入会跳过重复项，保留已有模板。', en: 'The JSON file contains full prompts and labels. Keep it private. Import skips duplicates and keeps existing templates.' },
+  backupExport: { zh: '导出模板', en: 'Export templates' },
+  backupImport: { zh: '导入模板', en: 'Import templates' },
+  backupEmpty: { zh: '当前没有可导出的自定义模板。', en: 'No custom templates to export.' },
+  backupDownloaded: { zh: '已开始下载模板备份。', en: 'Template backup download started.' },
+  backupDownloadFailed: { zh: '无法下载备份，请检查下载权限。', en: 'Could not download the backup. Check your download permissions.' },
+  backupImporting: { zh: '正在导入模板…', en: 'Importing templates…' },
+  backupInvalid: { zh: '无法读取备份，请选择由本插件导出的有效 JSON 文件。', en: 'Could not read the backup. Choose a valid JSON file exported by this plugin.' },
+  backupResult: { zh: '已导入 {added} 条，跳过重复模板 {skipped} 条。', en: 'Imported {added} templates. Skipped {skipped} duplicates.' },
+  backupInterrupted: { zh: '导入中断，请检查 DSH 连接后用同一文件重试。', en: ' Import interrupted. Check your DSH connection and retry with the same file.' },
   // #179 触发方式（悬浮触发 / 仅点击触发）：底栏按钮与设置行共用**状态式**文案（说当前是哪种模式），
   // 铁律：缺省=悬浮触发；悬浮中按钮写「当前：悬浮触发」，点击中写「当前：点击触发」。
   // 用户反馈「点击触发」四字单看分不清是状态还是动作（m00001）→ 按钮正文一律带「当前：」前缀表状态，
@@ -140,7 +152,9 @@ export const STR = {
   // #141：行内用量徽标的 title「已使用 N 次」（zh {n} 在中间，en 在尾部；调用方 .replace('{n}', …)）
   usageTitle: { zh: '已使用 {n} 次', en: 'Used {n} times' },
   // #141：设置页行折叠提示（title 里数据词之后那半截；' · ' 分隔符留在调用方）
-  rowExpandHint: { zh: '点击展开/收起简介', en: 'Click to expand or collapse the summary' },
+  rowExpandHint: { zh: '点击展开/收起全文', en: 'Click to show or hide the full prompt' },
+  showFullText: { zh: '全文', en: 'View' },
+  hideFullText: { zh: '收起', en: 'Hide' },
   close: { zh: '关闭', en: 'Close' },
   // #141 P2：全角加号（'＋ 新增' 与裸 '＋'）—— 纯符号，en 下落半角 '+'
   plusGlyph: { zh: '＋', en: '+' },

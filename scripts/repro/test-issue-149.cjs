@@ -56,6 +56,8 @@ catch (e) { fail('TemplateBrowser compact:true 挂载应成功，实际抛错 ' 
 if (tree) {
   const json = tree.toJSON();
   const rootStyle = json.props.style;
+  eq(rootStyle.backgroundColor, 'Canvas', '#194 透明主题下必须有不透明底色');
+  if (!rootStyle.backgroundImage?.includes('--dsw-alias-bg-layer-1')) fail('#194 应保留宿主面板主题色');
   const byAttr = (k, v) => tree.root.findAll((x) => x.props && x.props[k] === v);
 
   // ── A) 面板层：只封上限、上限相对视口 ──

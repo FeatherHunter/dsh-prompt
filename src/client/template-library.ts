@@ -280,6 +280,11 @@ export function allTemplates(): PromptTemplate[] {
   return [...PRESET_TEMPLATES, ...cache.customs]
 }
 
+/** 列表和智能推荐共用可见范围。显式 /prompt、/p 仍可检索全部模板。 */
+export function visibleTemplates(): PromptTemplate[] {
+  return applyHidePreset(allTemplates(), loadHidePreset())
+}
+
 /** id 索引（#171：O(T)→O(1)；全部写入口都重赋 cache.customs，故以数组 identity 为失效键） */
 let idIndexCache: { list: CustomTemplate[]; map: Map<string, PromptTemplate> } | null = null
 export function getTemplate(id: string): PromptTemplate | undefined {
@@ -552,6 +557,10 @@ export function canPinMore(): boolean {
   return cache.pinned.length < MAX_PIN
 }
 
+function newCustomId(): string {
+  return 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36)
+}
+
 /**
  * 新增自定义模板（#23）。
  * labels 接受数组或单字符串（单字符串兼容旧调用：视为一个标签）。
@@ -564,7 +573,7 @@ export function addCustom(name: string, labels: string | string[], body: string,
   const checked = validateLabels(labels)
   if (!checked.ok) throw new Error('[dsh-prompt] invalid labels: ' + checked.error)
   const t: CustomTemplate = {
-    id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36),
+    id: newCustomId(),
     name, nameEn: '',
     labels: checked.labels,
     body, builtin: false, createdAt: Date.now(),
@@ -576,6 +585,90 @@ export function addCustom(name: string, labels: string | string[], body: string,
   notifyStore()
   persist(PUT_URL, { template: toHostShape(t) })
   return t
+}
+
+/* #201：备份只包含自定义模板内容，模板 ID、用量和设备偏好留在本机。
+ * 相同内容的判定不依赖 ID 和创建时间，跨设备重复导入也能去重。 */
+function backupFields(t: CustomTemplate) {
+  return {
+    name: t.name, nameEn: t.nameEn ?? '', labels: templateLabels(t), body: t.body,
+    color: t.color, outline: t.outline,
+  }
+}
+
+export function exportCustomTemplates(): string | null {
+  const templates = cache.customs.filter((t) => !t.builtin)
+    .map((t) => ({ ...backupFields(t), createdAt: t.createdAt }))
+  if (!templates.length) return null
+  return JSON.stringify({ format: 'dsh-prompt', version: 1, templates }, null, 2)
+}
+
+/** 先校验整份文件，再写入。只取已知字段，忽略外部 ID，不允许导入预制模板。 */
+function parseBackup(text: string): CustomTemplate[] {
+  const file = JSON.parse(text.replace(/^\uFEFF/, ''))
+  if (file?.format !== 'dsh-prompt' || file.version !== 1 || !Array.isArray(file.templates)) {
+    throw new Error('invalid backup')
+  }
+  return file.templates.map((t: Partial<CustomTemplate>) => {
+    if (!t || t.builtin || typeof t.name !== 'string' || !t.name.trim() ||
+        (t.nameEn !== undefined && typeof t.nameEn !== 'string') ||
+        typeof t.body !== 'string' || t.body.length > MAX_BODY ||
+        !Array.isArray(t.labels) || !t.labels.every((s) => typeof s === 'string') ||
+        // 旧备份中的带外色保留原值，显示时仍由 inkColorOf 回落（ADR-0007）。
+        (t.color !== undefined && !isHexColor(t.color)) ||
+        (t.outline !== undefined && typeof t.outline !== 'boolean') ||
+        (t.createdAt !== undefined && (!Number.isSafeInteger(t.createdAt) || t.createdAt < 0))) {
+      throw new Error('invalid template')
+    }
+    const checked = validateLabels(t.labels)
+    if (!checked.ok) throw new Error('invalid labels')
+    const template: CustomTemplate = {
+      id: newCustomId(), builtin: false, name: t.name, nameEn: t.nameEn ?? '',
+      labels: checked.labels, body: t.body, createdAt: t.createdAt ?? Date.now(),
+    }
+    if (t.color !== undefined) template.color = t.color
+    if (t.outline !== undefined) template.outline = t.outline
+    return template
+  })
+}
+
+export async function importCustomTemplates(text: string) {
+  const incoming = parseBackup(text)
+  await ensureLoaded()
+  // 读取最新快照，兼顾其他窗口写入以及上次保存成功但响应中断的记录。
+  const snapshot = await fetchJSON(STORE_URL)
+  if (!snapshot?.ok || !Array.isArray(snapshot.value?.customs)) {
+    return { added: 0, skipped: 0, interrupted: true }
+  }
+  const ids = new Set(cache.customs.map((t) => t.id))
+  const recovered: CustomTemplate[] = snapshot.value.customs.filter((t: CustomTemplate) => !ids.has(t.id))
+  const seen = new Set<string>()
+  for (const t of [...cache.customs, ...recovered]) {
+    ids.add(t.id)
+    seen.add(JSON.stringify(backupFields(t)))
+  }
+  const saved: CustomTemplate[] = []
+  let skipped = 0
+  for (const template of incoming) {
+    const key = JSON.stringify(backupFields(template))
+    if (seen.has(key)) { skipped++; continue }
+    // /customs/put 按 ID 覆盖，批量生成的 ID 也必须彼此不同。
+    while (ids.has(template.id)) template.id += '-'
+    const result = await fetchJSON(PUT_URL, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ template }),
+    })
+    if (!result?.ok || result.value?.id !== template.id) break
+    ids.add(template.id)
+    seen.add(key)
+    saved.push(template)
+  }
+  // 与普通编辑不同，批量导入只报告宿主确认的条数。中断后可用同一份文件重试。
+  if (recovered.length || saved.length) {
+    cache.customs = [...cache.customs, ...recovered, ...saved]
+    notifyStore()
+  }
+  return { added: saved.length, skipped, interrupted: saved.length + skipped < incoming.length }
 }
 
 /** 更新自定义模板（#23：labels 数组或单字符串；兼容旧 patch.tag，折算为单标签）。

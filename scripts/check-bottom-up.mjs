@@ -126,6 +126,7 @@ store.savePinned([]);
 // 注意：store 模块缓存在同一进程内共享；bumpUsage 会同步改 lastUsed（最近使用槽），
 // 下面每一步都把 lastUsed 精确控制在"预期 top-2 内"或"预期的最近使用项"，避免串扰。
 console.log('=== C: 智能卡（评分升序显示） ===');
+store.saveHidePreset(false); // #197：本组验证展示预制时的排序
 store.savePinned([]);
 store.bumpUsage('fp'); // lastUsed=fp（C1/C2 的 top-2 成员，不产生多余行），fp 用量=1
 // C1: 不同评分 → 最相关在底部（fp 强词×3+弱×1=7，deep 强词×2+弱×1=5）

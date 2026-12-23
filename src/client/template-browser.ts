@@ -26,7 +26,7 @@ import {
   addCustom, updateCustom, removeCustom, copyPresetToCustom, bumpUsage, loadUsage, templateHaystack, MAX_BODY,
   trimBodyEdges, firstLineIntro, oneLinePreview, stripCursorMarkers, CURSOR_MARKER,
   inkColorOf, inkOutlineOf, relativeLuminance, INK_PICK_L_MIN, INK_PICK_L_MAX,
-  ensureLoaded, subscribeStore, loadHidePreset, saveHidePreset, applyHidePreset, loadHoverTrigger, saveHoverTrigger,
+  ensureLoaded, subscribeStore, loadHidePreset, saveHidePreset, visibleTemplates, loadHoverTrigger, saveHoverTrigger,
 } from './template-library'
 import { setPanelOpen, schedulePanelClose, cancelPanelClose, setHoverCloseSuppressed } from './panel-visibility'
 import { getRemotePrefs, getEnvOrientation, subscribeRemote, ensureRemoteLoaded, isRemoteLoaded } from './remote-mode'
@@ -1675,7 +1675,7 @@ export function TemplateBrowser(props: BrowserProps): any {
   // 预制钮与预置独占词一并消失（见 cloudNodes）；卡在预制范围/预置独占词上的旧 selected
   // 一律回落为不过滤（云里已点不到它们；不清会剩一个看不见的过滤器，把列表抽空）。
   const hide = loadHidePreset()
-  const pool = applyHidePreset(allTemplates(), hide)
+  const pool = visibleTemplates()
   const customs = pool.filter((x) => !x.builtin)
   const customWordSet: Set<string> | null = hide
     ? new Set(customs.reduce((acc: string[], x) => acc.concat(templateLabels(x)), [] as string[]))
@@ -1686,7 +1686,7 @@ export function TemplateBrowser(props: BrowserProps): any {
   )) ? null : selected
   const list = pool.filter((x) => {
     // #70 P6a 单选互斥：selected 唯一分支（#141 起按身份 kind 分支）；
-    // 云只是面板本地 useState 过滤，/prompt（prompt-trigger.ts）与智能卡（smart-card.ts）走 template-library 独立检索，不受影响，无需同步。
+    // 标签选择只影响面板。智能卡共用屏蔽偏好，显式 /prompt 和 /p 始终检索全部模板。
     if (isNoFilter(effSelected)) return true
     const sel = effSelected as Selection
     if (sel.kind === 'word') return matchLabel(x, sel.word)

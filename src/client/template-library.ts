@@ -280,6 +280,11 @@ export function allTemplates(): PromptTemplate[] {
   return [...PRESET_TEMPLATES, ...cache.customs]
 }
 
+/** 列表和智能推荐共用可见范围。显式 /prompt、/p 仍可检索全部模板。 */
+export function visibleTemplates(): PromptTemplate[] {
+  return applyHidePreset(allTemplates(), loadHidePreset())
+}
+
 /** id 索引（#171：O(T)→O(1)；全部写入口都重赋 cache.customs，故以数组 identity 为失效键） */
 let idIndexCache: { list: CustomTemplate[]; map: Map<string, PromptTemplate> } | null = null
 export function getTemplate(id: string): PromptTemplate | undefined {

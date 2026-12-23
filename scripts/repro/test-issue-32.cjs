@@ -49,6 +49,7 @@ async function main() {
   assert(r.score === 0, '单字标签不参评');
 
   console.log('=== Test #32 B: 同池竞争 top-2 ===');
+  store.saveHidePreset(false);
   const c1 = store.addCustom('复盘助手', ['复盘', '迭代'], '总结一下');
   const cEmpty = store.addCustom('空的', [], '与复盘无关的正文');
   const cOne = store.addCustom('单字', ['学'], '正文');

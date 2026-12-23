@@ -11,7 +11,7 @@
  */
 import { getReact, INK_TINT_ATTR, applyInsert } from './template-browser'
 import { smartCandidates, firstFieldCaret, type ScoredTemplate } from './smart-score'
-import { allTemplates, bumpUsage, loadUsage, tieBreakOrder, templateLabels, LABEL_FALLBACK, inkColorOf, inkOutlineOf, stripCursorMarkers } from './template-library'
+import { visibleTemplates, getTemplate, loadCustoms, subscribeStore, bumpUsage, loadUsage, tieBreakOrder, templateLabels, LABEL_FALLBACK, inkColorOf, inkOutlineOf, stripCursorMarkers } from './template-library'
 import { displayLabelString } from './label-identity'
 import {
   getSmartInput, onSmartInput, isSmartEnabled, setSmartEnabled,
@@ -122,7 +122,7 @@ function probeOnce(source: DraftSource, draftChars: number, candidates: number):
       textareas: facts.textareas,
       activeKind: facts.active,
       modal: facts.modal,
-      customs: allTemplates().filter((x) => !x.builtin).length,
+      customs: loadCustoms().length,
       candidates,
       draftChars,
     })
@@ -171,7 +171,7 @@ export function smartInsert(body: string, id: string): void {
   bumpUsage(id)
   logEvent('pick.insert', {
     source: 'smart',
-    templateKind: allTemplates().find((x) => x.id === id)?.builtin ? 'preset' : 'custom',
+    templateKind: getTemplate(id)?.builtin ? 'preset' : 'custom',
     idHash: id,
     draftChars: draft.length,
   })
@@ -194,6 +194,10 @@ export function SmartCardHost(props: any): any {
   const cardRef = react.useRef(null as any)
   const rowsRef = react.useRef([] as ScoredTemplate[])
   const dragMovedRef = react.useRef(false)
+
+  // 草稿不变时，快照加载、切换屏蔽和修改自定义模板也要立即刷新卡片。
+  const [, refreshStore] = react.useState(0)
+  react.useEffect(() => subscribeStore(() => refreshStore((n: number) => n + 1)), [])
 
   // 订阅输入桥（仅用于 actions/插入）+ 开关变更（设置页实时同步）
   react.useEffect(() => {
@@ -252,13 +256,14 @@ export function SmartCardHost(props: any): any {
     const info = currentDraftInfo()
     probeOnce(info.source, info.text.length, candidates.length)
   }
-  // 手动展开且无匹配时：中性常用兜底（集合仍取预设前 3、不按用量选集——避免"用过一次就一直冒"；
-  // #22：集合不变，仅行内显示顺序套用 bottom-up=用量升序+末键预制顺序）
-  const fallbackUsage = loadUsage()
-  const fallbackRows: ScoredTemplate[] = [...allTemplates().slice(0, 3)]
-    .sort((a, b) => (fallbackUsage[a.id] || 0) - (fallbackUsage[b.id] || 0) || tieBreakOrder(a, b))
-    .map((tpl) => ({ tpl, score: 0, strongHits: [], weakHits: [] }))
-  const rows: ScoredTemplate[] = candidates.length > 0 ? candidates : (manualOpen ? fallbackRows : [])
+  // 手动展开且无匹配时，先从可见模板取前三条，再按用量升序展示（#22、#197）。
+  let rows = candidates
+  if (manualOpen && candidates.length === 0) {
+    const fallbackUsage = loadUsage()
+    rows = visibleTemplates().slice(0, 3)
+      .sort((a, b) => (fallbackUsage[a.id] || 0) - (fallbackUsage[b.id] || 0) || tieBreakOrder(a, b))
+      .map((tpl) => ({ tpl, score: 0, strongHits: [], weakHits: [] }))
+  }
   rowsRef.current = rows
   const showCard = rows.length > 0 && !dismissed
 
@@ -410,7 +415,7 @@ export function SmartCardHost(props: any): any {
   // 无 chrome 钩子（门禁不扫）、scan 归 C4（诊断），永不翻译，保持原样不动；删了即删用户可见排查功能（不许）。
   const diagInfo = manualOpen ? currentDraftInfo() : null
   const diagSrcLabel = diagInfo ? (diagInfo.source === 'dom' ? '输入框DOM' : diagInfo.source === 'bridge' ? '输入桥' : '读不到') : ''
-  const customCount = allTemplates().filter((x) => !x.builtin).length
+  const customCount = manualOpen ? loadCustoms().length : 0
   const diagRow = diagInfo
     ? h('div', { style: { borderTop: line, paddingTop: 4, color: dim, fontSize: '0.72em', lineHeight: 1.35, wordBreak: 'break-all' } },
         '诊断(临时) 草稿=' + JSON.stringify(diagInfo.text).slice(0, 60) + ' 来源=' + diagSrcLabel + ' 自定义=' + customCount + '条 候选=' + candidates.length)

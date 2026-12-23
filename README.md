@@ -66,7 +66,7 @@ dsh plugin --profile desktop add dsh-prompt@0.4.41 --registry https://registry.n
 
 <img src="assets/readme/02-panel-button.png" width="640" alt="Prompt 按钮悬浮面板：范围与标签筛选、模板列表、底栏一键屏蔽预制模板" style="border:1px solid #30363d;border-radius:6px">
 
-点底栏「屏蔽预制模板」，屏蔽官方预置Prompt；再点「展示预制模板」解除屏蔽。
+点底栏「屏蔽预制模板」后，列表、标签云和智能推荐都会隐藏预制模板，包括最近使用和手动展开的推荐。点「展示预制模板」即可恢复。输入 `/prompt` 或 `/p` 仍可查看全部模板。
 
 不想鼠标划过就展开？点底栏「当前：悬浮触发」（或设置面板里的「触发方式」行右侧按钮），此后只有点击按钮才开合，鼠标偶然划过不再闪烁；按钮变成「当前：点击触发」即是已切过去，再点切回。
 

@@ -11,7 +11,7 @@
  * 与 /prompt 共用模板数据/排序基础（架构：allTemplates/bumpUsage/loadLastUsed）。
  */
 import type { PromptTemplate } from './templates'
-import { allTemplates, getTemplate, loadUsage, loadLastUsed, loadPinned, tieBreakOrder, templateLabels, LABEL_FALLBACK, stripCursorMarkers } from './template-library'
+import { visibleTemplates, loadUsage, loadLastUsed, loadPinned, tieBreakOrder, templateLabels, LABEL_FALLBACK, stripCursorMarkers } from './template-library'
 import { SMART_WORDS } from './smart-words'
 
 export const SMART_THRESHOLD = 2
@@ -85,7 +85,8 @@ export function smartCandidates(draft: string): ScoredTemplate[] {
   if (insideCodeBlock(draft)) return []
   const usage = loadUsage()
   const scored: ScoredTemplate[] = []
-  for (const tpl of allTemplates()) {
+  const pool = visibleTemplates()
+  for (const tpl of pool) {
     const r = tpl.builtin ? scoreDraft(text, tpl) : scoreCustomLabels(text, tpl)
     if (r.score >= SMART_THRESHOLD) scored.push({ tpl, score: r.score, strongHits: r.strong, weakHits: r.weak })
   }
@@ -94,7 +95,7 @@ export function smartCandidates(draft: string): ScoredTemplate[] {
   const used = new Set(top.map((s) => s.tpl.id))
   const recentId = loadLastUsed()
   if (recentId && !used.has(recentId)) {
-    const tpl = getTemplate(recentId)
+    const tpl = pool.find((item) => item.id === recentId)
     if (tpl) top.push({ tpl, score: 0, strongHits: [], weakHits: [] })
   }
   // 统一 bottom-up 显示顺序：悬浮列表公式以评分为主键套用（最相关贴底）
